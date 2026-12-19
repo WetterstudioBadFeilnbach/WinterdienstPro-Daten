@@ -1,6 +1,21 @@
 {
-    "quelle": "Deutscher Wetterdienst - CDC",
-    "lizenz": "CC BY 4.0",
-    "status": "noch_nicht_initialisiert",
-    "aktualisiert_utc": null
+  "quelle": "Deutscher Wetterdienst - CDC",
+  "lizenz": "CC BY 4.0",
+  "status": "datenbestand_importiert",
+  "paket_erstellt_utc": "2026-12-19T00:20:35.272230+00:00",
+  "stationsdateien": 2904,
+  "messnetze": {
+    "air_temperature": 465,
+    "precipitation": 1364,
+    "wind": 276,
+    "extreme_wind": 276,
+    "extreme_temperature": 465,
+    "solar": 58
+  },
+  "messalter": {
+    "verzoegert": 6318,
+    "veraltet": 36,
+    "aktuell": 641
+  },
+  "paket_bytes": 149584
 }
