@@ -231,8 +231,9 @@ def aktualisieren(limit=0):
                 download += groesse
 
                 schluessel = bereich + "/" + sid
-                if status in ERFOLG:
-                    geprueft[schluessel] = jetzt()
+                # Abrufversuch fuer faire Rotation erfassen.
+                # Erfolgreiche Dateistaende bleiben separat in stand.
+                geprueft[schluessel] = jetzt()
 
                 if (
                     status in ERFOLG

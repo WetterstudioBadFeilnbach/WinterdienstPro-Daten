@@ -36,6 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cloud-test/dwd
+          mkdir -p daten/messdaten/leerdateien
 
           if [ -f dwd/abrufpause.json ]; then
             cp dwd/abrufpause.json cloud-test/dwd/
