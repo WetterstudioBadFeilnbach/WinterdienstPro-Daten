@@ -1,8 +1,6 @@
 name: Winterdienst Pro Zusatzdaten Cloudbetrieb
 
 on:
-  schedule:
-    - cron: '2,22,32,52 * * * *'
   workflow_dispatch:
     inputs:
       modul:
