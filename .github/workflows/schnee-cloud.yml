@@ -1,0 +1,91 @@
+name: Winterdienst Pro Schnee Cloudbetrieb
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienst-dwd
+  cancel-in-progress: false
+
+jobs:
+  schnee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python Bibliotheken
+        run: pip install httpx pillow
+
+      - name: Schneemesswertspeicher wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: daten/inversionskompass
+          key: schnee-v1-${{ github.run_id }}
+          restore-keys: |
+            schnee-v1-
+
+      - name: Abrufpausen wiederherstellen
+        shell: bash
+        run: |
+          mkdir -p cloud-test/pausen
+          if [ -f zusatzdaten/abrufpausen.json ]; then
+            cp zusatzdaten/abrufpausen.json cloud-test/pausen/
+          fi
+          if [ -f dwd/abrufpause.json ]; then
+            cp dwd/abrufpause.json cloud-test/pausen/dwd_abrufpause.json
+          fi
+
+      - name: Schneemessungen aktualisieren
+        run: |
+          python -m backend.system.cloud_zusatzdaten_update --module schnee_de schnee_at schnee_ch schnee_merge
+
+      - name: Abrufpausen dauerhaft sichern
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zusatzdaten dwd
+
+          if [ -f cloud-test/pausen/abrufpausen.json ]; then
+            cp cloud-test/pausen/abrufpausen.json zusatzdaten/
+            git add zusatzdaten/abrufpausen.json
+          fi
+
+          if [ -f cloud-test/pausen/dwd_abrufpause.json ]; then
+            cp cloud-test/pausen/dwd_abrufpause.json dwd/abrufpause.json
+            git add dwd/abrufpause.json
+          fi
+
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Schnee Abrufpausen sichern"
+            git push origin main
+          fi
+
+      - name: Schneemesswertspeicher sichern
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: daten/inversionskompass
+          key: schnee-v1-${{ github.run_id }}
+
+      - name: Schneepaket bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: schnee-cloudtest
+          path: cloud-test/zusatzdaten/schnee.json.gz
+          retention-days: 1
+          if-no-files-found: error

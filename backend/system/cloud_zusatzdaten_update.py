@@ -13,8 +13,12 @@ PAUSEN = DATEN / "cloud/abrufpausen.json"
 DWD_PAUSE = DATEN / "messdaten/dwd_abrufpause.json"
 
 MODULE = {
-    "swis": ("backend.strassen.swis_dauerbetrieb", "aktualisieren"),
-    "radar": ("backend.radar.radar_dauerbetrieb", "dauerbetrieb")
+    'swis': ('backend.strassen.swis_dauerbetrieb', 'aktualisieren'),
+    'radar': ('backend.radar.radar_dauerbetrieb', 'dauerbetrieb'),
+    'schnee_de': ('backend.schnee.dwd_schneemessungen_aktuell', 'main'),
+    'schnee_at': ('backend.schnee.geosphere_schneemessungen_aktuell', 'main'),
+    'schnee_ch': ('backend.schnee.meteoschweiz_schneemessungen_aktuell', 'main'),
+    'schnee_merge': ('backend.schnee.schneemessungen_alpenraum_aktuell', 'main'),
 }
 
 
@@ -101,7 +105,7 @@ def main():
 
             print(name, "OK")
 
-        print("Deutsche Schneeabrufe bleiben deaktiviert")
+        print("Schneemodule vorbereitet")
         print("Keine Wetterdienstanfragen")
         return
 
