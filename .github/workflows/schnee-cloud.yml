@@ -2,6 +2,15 @@ name: Winterdienst Pro Schnee Cloudbetrieb
 
 on:
   workflow_dispatch:
+    inputs:
+      abrufmodus:
+        description: Schneemessungen aktualisieren
+        required: true
+        default: deutschland
+        type: choice
+        options:
+          - deutschland
+          - alle
 
 permissions:
   contents: write
@@ -47,8 +56,24 @@ jobs:
           fi
 
       - name: Schneemessungen aktualisieren
+        env:
+          ABRUFMODUS: ${{ inputs.abrufmodus }}
+        shell: bash
         run: |
-          python -m backend.system.cloud_zusatzdaten_update --module schnee_de schnee_at schnee_ch schnee_merge
+          set -euo pipefail
+
+          if [ "$ABRUFMODUS" = "deutschland" ]; then
+
+            test -s daten/inversionskompass/geosphere_schneemessungen_aktuell.json
+            test -s daten/inversionskompass/meteoschweiz_schneemessungen_aktuell.json
+
+            python -m backend.system.cloud_zusatzdaten_update --module schnee_de schnee_merge
+
+          else
+
+            python -m backend.system.cloud_zusatzdaten_update --module schnee_de schnee_at schnee_ch schnee_merge
+
+          fi
 
       - name: Abrufpausen dauerhaft sichern
         if: always()
