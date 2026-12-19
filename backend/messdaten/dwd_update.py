@@ -95,6 +95,64 @@ def auftraege_erstellen(verzeichnis, stand):
     return auftraege
 
 
+
+def cloud_auftraege(auftraege, geprueft, prioritaet, limit):
+
+    from collections import defaultdict, deque
+
+    gruppen = defaultdict(list)
+
+    for auftrag in auftraege:
+        gruppen[auftrag[0]].append(auftrag)
+
+    for netz, liste in gruppen.items():
+        liste.sort(
+            key=lambda a: (
+                geprueft.get(a[0] + "/" + a[1], ""),
+                prioritaet(a)
+            )
+        )
+        gruppen[netz] = deque(liste)
+
+    gewichte = {
+        "air_temperature": 30,
+        "extreme_temperature": 25,
+        "precipitation": 25,
+        "wind": 10,
+        "extreme_wind": 8,
+        "solar": 2
+    }
+
+    ergebnis = []
+
+    for netz, gewicht in gewichte.items():
+        gruppe = gruppen.get(netz, deque())
+        kontingent = limit * gewicht // 100
+
+        for _ in range(min(kontingent, len(gruppe))):
+            ergebnis.append(gruppe.popleft())
+
+    rest = [
+        a for gruppe in gruppen.values()
+        for a in gruppe
+    ]
+
+    rest.sort(
+        key=lambda a: (
+            geprueft.get(a[0] + "/" + a[1], ""),
+            prioritaet(a)
+        )
+    )
+
+    ergebnis.extend(rest[:max(0, limit - len(ergebnis))])
+
+    print("Cloud-Abrufverteilung:", dict(
+        Counter(a[0] for a in ergebnis)
+    ))
+
+    return ergebnis
+
+
 def aktualisieren(limit=0):
 
     start = time.monotonic()
@@ -138,11 +196,8 @@ def aktualisieren(limit=0):
                 return float("-inf")
 
         if os.environ.get("GITHUB_ACTIONS") == "true":
-            auftraege.sort(
-                key=lambda a: (
-                    geprueft.get(a[0] + "/" + a[1], ""),
-                    prioritaet(a)
-                )
+            auftraege = cloud_auftraege(
+                auftraege, geprueft, prioritaet, limit
             )
 
         auftraege = auftraege[:limit]
