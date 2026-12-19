@@ -2,6 +2,8 @@ name: Winterdienst Pro DWD Cloudbetrieb
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: write
@@ -49,7 +51,7 @@ jobs:
         run: |
           python -m backend.system.cloud_daten_update \
             --ziel cloud-test/dwd \
-            --limit 25
+            --limit 300
 
       - name: Abrufpause dauerhaft sichern
         if: always()
