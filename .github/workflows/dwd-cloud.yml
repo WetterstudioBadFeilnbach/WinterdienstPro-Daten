@@ -1,0 +1,146 @@
+name: Winterdienst Pro DWD Cloudbetrieb
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienst-dwd
+  cancel-in-progress: false
+
+jobs:
+  dwd-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Oeffentliche DWD Module laden
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Python vorbereiten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python Abhaengigkeiten installieren
+        run: |
+          python -m pip install httpx numpy pandas
+
+      - name: Vorhandene Daten und Fortschritt laden
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cloud-test/dwd
+
+          if [ -f dwd/abrufpause.json ]; then
+            cp dwd/abrufpause.json cloud-test/dwd/
+          fi
+          cp dwd/messdaten.json.gz cloud-test/dwd/
+
+          if [ -f dwd/fortschritt.json ]; then
+            cp dwd/fortschritt.json cloud-test/dwd/
+          fi
+
+      - name: Begrenzten DWD Test ausfuehren
+        run: |
+          python -m backend.system.cloud_daten_update \
+            --ziel cloud-test/dwd \
+            --limit 25
+
+      - name: Abrufpause dauerhaft sichern
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ ! -f cloud-test/dwd/abrufpause.json ]; then
+            exit 0
+          fi
+
+          cp cloud-test/dwd/abrufpause.json dwd/
+
+
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add dwd/abrufpause.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "DWD Abrufpause sichern"
+            git push origin main
+          fi
+
+      - name: Gepruefte Wetterdaten veroeffentlichen
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f cloud-test/dwd/abrufpause.json ]; then
+            cp cloud-test/dwd/abrufpause.json dwd/
+          fi
+
+          if [ ! -f cloud-test/dwd/status.json ]; then
+            echo "Abrufpause aktiv - keine neuen Wetterdaten"
+            exit 0
+          fi
+
+          python - <<'PY'
+          from pathlib import Path
+          from backend.system.cloud_daten import paket_pruefen
+          import json
+
+          neu = Path("cloud-test/dwd")
+          alt = Path("dwd")
+
+          paket = paket_pruefen(
+              (neu / "messdaten.json.gz").read_bytes()
+          )
+          bisher = paket_pruefen(
+              (alt / "messdaten.json.gz").read_bytes()
+          )
+
+          if not set(bisher["dateien"]).issubset(paket["dateien"]):
+              raise RuntimeError("Stationsdateien fehlen")
+
+          status = json.loads(
+              (neu / "status.json").read_text()
+          )
+
+          if status["paket_erstellt_utc"] != paket["erstellt_utc"]:
+              raise RuntimeError("Paketzeit stimmt nicht")
+
+          if paket["dateien"] == bisher["dateien"]:
+              Path("keine-datenaenderung").touch()
+              print("Keine Datenaenderung - kein Upload")
+          PY
+
+          if [ ! -f keine-datenaenderung ]; then
+            cp cloud-test/dwd/messdaten.json.gz dwd/
+            cp cloud-test/dwd/status.json dwd/
+          fi
+
+          cp cloud-test/dwd/fortschritt.json dwd/
+
+
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add dwd/messdaten.json.gz dwd/status.json dwd/fortschritt.json
+
+          if [ -f dwd/abrufpause.json ]; then
+            git add dwd/abrufpause.json
+          fi
+
+          if git diff --cached --quiet; then
+            echo "Keine Aenderungen"
+            exit 0
+          fi
+
+          git commit -m "DWD Wetterdaten aktualisiert"
+          git push origin main
+
+          echo "CLOUD DATEN ERFOLGREICH VEROEFFENTLICHT"

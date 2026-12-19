@@ -1,0 +1,19 @@
+
+
+# Lokale Laufzeitdateien
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.bak
+*.key
+*.pem
+daten/
+logs/
+cloud-test/
+keine-datenaenderung
