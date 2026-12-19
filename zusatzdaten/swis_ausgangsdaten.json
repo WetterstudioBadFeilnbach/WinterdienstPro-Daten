@@ -1,0 +1,130 @@
+{
+  "quelle": "Deutscher Wetterdienst",
+  "berichte": [
+    {
+      "region": "DD/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/DD/swis2-ISXD70_DWDD_LATEST-DD---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "ER/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/ER/swis2-ISXD70_DWER_LATEST-TH---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "FN/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/FN/swis2-ISXD70_DWFN_LATEST-BY---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "FN/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/FN/swis2-ISXD70_DWNB_LATEST-NB---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "HJ/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/HJ/swis2-ISXD70_DWKK_LATEST-HH---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "HL/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/HL/swis2-ISXD70_DWHL_LATEST-ST---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "HV/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/HV/swis2-ISXD70_DWHV_LATEST-NI---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "JA/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/JA/swis2-ISXD70_DWJA_LATEST-SO---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "JO/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/JO/swis2-ISXD70_DWJO_LATEST-SO---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "KA/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/KA/swis2-ISXD70_DWKA_LATEST-NW---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "KK/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/KK/swis2-ISXD70_DWKK_LATEST-SH---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "KM/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/KM/swis2-ISXD70_DWKM_LATEST-NW---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "KO/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/KO/swis2-ISXD70_DWKO_LATEST-RP---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "LH/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/LH/swis2-ISXD70_DWLH_LATEST-LH---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "LV/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/LV/swis2-ISXD70_DWLV_LATEST-NW---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "MC/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/MC/swis2-ISXD70_DWMC_LATEST-MV---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "MK/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/MK/swis2-ISXD70_DWMK_LATEST-MV---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "NI/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/NI/swis2-ISXD70_DWNI_LATEST-NI---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "RB/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/RB/swis2-ISXD70_DWRB_LATEST-SL---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "RH/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/RH/swis2-ISXD70_DWRH_LATEST-HE---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "RP/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/RP/swis2-ISXD70_DWRP_LATEST-RP---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "SD/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/SD/swis2-ISXD70_DWSD_LATEST-BW---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "SH/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/SH/swis2-ISXD70_DWSH_LATEST-SH---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "SP/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/SP/swis2-ISXD70_DWSP_LATEST-BB---bin",
+      "nachrichten": []
+    },
+    {
+      "region": "WW/",
+      "quelle": "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/WW/swis2-ISXD70_DWWW_LATEST-SO---bin",
+      "nachrichten": []
+    }
+  ]
+}

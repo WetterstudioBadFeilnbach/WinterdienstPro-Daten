@@ -1,0 +1,90 @@
+name: Winterdienst Pro Zusatzdaten Cloudbetrieb
+
+on:
+  workflow_dispatch:
+    inputs:
+      modul:
+        description: Wetterdatenmodul
+        required: true
+        type: choice
+        options:
+          - swis
+          - radar
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienst-dwd
+  cancel-in-progress: false
+
+jobs:
+  zusatzdaten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Abhaengigkeiten installieren
+        run: |
+          python -m pip install httpx numpy pillow pyproj h5py eccodes
+
+      - name: Abrufpausen wiederherstellen
+        run: |
+          mkdir -p cloud-test/pausen
+          if [ -f zusatzdaten/abrufpausen.json ]; then
+            cp zusatzdaten/abrufpausen.json cloud-test/pausen/
+          fi
+          if [ -f dwd/abrufpause.json ]; then
+            cp dwd/abrufpause.json cloud-test/pausen/dwd_abrufpause.json
+          fi
+
+      - name: SWIS Ausgangsdaten bereitstellen
+        if: inputs.modul == 'swis'
+        run: |
+          mkdir -p daten/strassen/swis
+          test -s zusatzdaten/swis_ausgangsdaten.json
+          cp zusatzdaten/swis_ausgangsdaten.json daten/strassen/swis/swis_korrigiert_cloud.json
+
+      - name: Wetterdaten erfassen
+        env:
+          WETTERMODUL: ${{ inputs.modul }}
+        run: |
+          python -m backend.system.cloud_zusatzdaten_update --module "$WETTERMODUL"
+
+      - name: Datenpaket sichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: zusatzdaten-${{ inputs.modul }}
+          path: cloud-test/zusatzdaten/*.json.gz
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Abrufpausen dauerhaft sichern
+        if: always()
+        run: |
+          mkdir -p zusatzdaten dwd
+
+          if [ -f cloud-test/pausen/abrufpausen.json ]; then
+            cp cloud-test/pausen/abrufpausen.json zusatzdaten/
+            git add zusatzdaten/abrufpausen.json
+          fi
+
+          if [ -f cloud-test/pausen/dwd_abrufpause.json ]; then
+            cp cloud-test/pausen/dwd_abrufpause.json dwd/abrufpause.json
+            git add dwd/abrufpause.json
+          fi
+
+          if ! git diff --cached --quiet; then
+            git config user.name "WinterdienstPro Cloud"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Gemeinsame Wetterdienst-Abrufpausen sichern"
+            git push origin main
+          fi

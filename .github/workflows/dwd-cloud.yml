@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Oeffentliche DWD Module laden
         uses: actions/checkout@v4
+          with:
+            ref: main
         with:
           persist-credentials: true
 
