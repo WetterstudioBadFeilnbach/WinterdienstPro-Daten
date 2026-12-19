@@ -29,7 +29,7 @@ jobs:
 
       - name: Python Abhaengigkeiten installieren
         run: |
-          python -m pip install httpx numpy pandas
+          python -m pip install httpx numpy pandas ijson==3.4.0.post0
 
       - name: Vorhandene Daten und Fortschritt laden
         shell: bash
@@ -60,6 +60,101 @@ jobs:
           python -m backend.system.cloud_daten_update \
             --ziel cloud-test/dwd \
             --limit 300
+
+      - name: SYNOP Sammeldaten abrufen
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f cloud-test/dwd/abrufpause.json ] || [ -f dwd/abrufpause.json ]; then
+            echo "DWD Pausendatei vorhanden - SYNOP Abruf ausgesetzt"
+            exit 0
+          fi
+
+          python backend/messdaten/dwd_synop_messwerte.py --abrufen
+
+          python - <<'PY'
+          import gzip
+          import json
+          import math
+          import re
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          p = Path("daten/messdaten/synop_testbestand.json.gz")
+
+          if not 0 < p.stat().st_size <= 1024 * 1024:
+              raise RuntimeError("SYNOP Paketgroesse ungueltig")
+
+          with gzip.open(p, "rb") as f:
+              roh = f.read(8 * 1024 * 1024 + 1)
+
+          if len(roh) > 8 * 1024 * 1024:
+              raise RuntimeError("SYNOP Paket zu gross")
+
+          paket = json.loads(roh)
+
+          assert paket["quelle"] == "Deutscher Wetterdienst - SYNOP"
+
+          jetzt = datetime.now(timezone.utc)
+          werte = paket["messwerte"]
+
+          assert 0 < len(werte) <= 20000
+          assert len(werte) == paket["messwerte_anzahl"]
+
+          grenzen = {
+              "temperatur_2m_c": (-80, 60),
+              "temperatur_5cm_c": (-80, 60),
+              "taupunkt_2m_c": (-80, 60),
+              "bodentemperatur_5cm_c": (-80, 60),
+              "luftfeuchtigkeit_2m_prozent": (0, 100),
+          }
+
+          eindeutig = set()
+
+          for m in werte:
+              assert m["quelle"] == paket["quelle"]
+
+              assert re.fullmatch(
+                  r"[0-9]+-[0-9]+-[0-9]+-[A-Za-z0-9_-]+",
+                  m["wigos"]
+              )
+
+              assert 47 <= m["lat"] <= 56
+              assert 5 <= m["lon"] <= 16
+
+              zeit = datetime.fromisoformat(m["messzeit_utc"])
+              alter = (jetzt - zeit).total_seconds()
+
+              assert 0 <= alter <= 5700
+
+              unten, oben = grenzen[m["parameter"]]
+              assert math.isfinite(m["wert"])
+              assert unten <= m["wert"] <= oben
+
+              key = (m["wigos"], m["parameter"])
+              assert key not in eindeutig
+              eindeutig.add(key)
+
+          stationen = {m["wigos"] for m in werte}
+
+          assert len(stationen) == paket["stationen_anzahl"]
+
+          print("SYNOP STATIONEN:", len(stationen))
+          print("SYNOP MESSWERTE:", len(werte))
+          print("SYNOP PAKETPRUEFUNG: OK")
+          PY
+
+          cp daten/messdaten/synop_testbestand.json.gz cloud-test/dwd/synop.json.gz
+
+      - name: SYNOP Abrufpause uebernehmen
+        if: always()
+        shell: bash
+        run: |
+          if [ -f daten/messdaten/dwd_abrufpause.json ]; then
+            cp daten/messdaten/dwd_abrufpause.json cloud-test/dwd/abrufpause.json
+          fi
 
       - name: DWD Leerdateien sichern
         if: always()
@@ -147,6 +242,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add dwd/messdaten.json.gz dwd/status.json dwd/fortschritt.json
+
+          if [ -f cloud-test/dwd/synop.json.gz ]; then
+            cp cloud-test/dwd/synop.json.gz dwd/synop.json.gz
+            git add -f dwd/synop.json.gz
+          fi
+
 
           if [ -f dwd/abrufpause.json ]; then
             git add dwd/abrufpause.json
