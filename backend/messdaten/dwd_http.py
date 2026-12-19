@@ -50,7 +50,10 @@ _pause_bis = 0.0
 _pause_lock = Lock()
 
 
-from dwd_parameter import MESSNETZE
+if __package__:
+    from .dwd_parameter import MESSNETZE
+else:
+    from dwd_parameter import MESSNETZE
 
 BASIS = (
     "https://opendata.dwd.de/climate_environment/"
@@ -62,7 +65,7 @@ def abrufbegrenzung_verarbeiten(fehler):
 
     global _pause_bis
 
-    if fehler.code not in (429, 503):
+    if fehler.code not in (403, 429, 503):
         return
 
     retry = fehler.headers.get("Retry-After", "")
@@ -79,6 +82,9 @@ def abrufbegrenzung_verarbeiten(fehler):
             )
         except (ValueError, TypeError, OverflowError):
             pass
+
+    if fehler.code == 403:
+        pause = max(pause, 86400)
 
     with _pause_lock:
         _pause_bis = max(

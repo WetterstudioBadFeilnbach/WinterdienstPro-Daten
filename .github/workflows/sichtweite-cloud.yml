@@ -1,0 +1,80 @@
+name: Winterdienst Pro Sichtweiten Cloudtest
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienst-dwd
+  cancel-in-progress: false
+
+jobs:
+  sichtweite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Abhaengigkeiten installieren
+        run: pip install httpx pillow
+
+      - name: Gemeinsame Abrufpause wiederherstellen
+        run: |
+          mkdir -p daten/messdaten
+          if [ -f dwd/abrufpause.json ]; then
+            cp dwd/abrufpause.json daten/messdaten/dwd_abrufpause.json
+          fi
+
+      - name: Sichtweiten erfassen und pruefen
+        run: |
+          python - <<'PY'
+          from backend.messdaten import sichtweitenimport as s
+
+          s.ORDNER.mkdir(parents=True, exist_ok=True)
+          s.aktualisieren()
+
+          if s.ABRUFPAUSE:
+              raise RuntimeError("DWD Abrufstopp aktiv")
+
+          print("DWD Anfragen:", s.ANFRAGEN)
+          PY
+
+      - name: Datenpaket erstellen
+        run: |
+          python -m backend.system.cloud_zusatzdaten_export \
+            --ziel cloud-test/zusatzdaten \
+            --module sichtweite
+
+      - name: Testergebnis sichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: sichtweiten-cloudtest
+          path: cloud-test/zusatzdaten/sichtweite.json.gz
+          retention-days: 1
+          if-no-files-found: error
+
+
+      - name: Abrufpause dauerhaft sichern
+        if: always()
+        run: |
+          set -e
+          if [ -f daten/messdaten/dwd_abrufpause.json ]; then
+            mkdir -p dwd
+            cp daten/messdaten/dwd_abrufpause.json dwd/abrufpause.json
+            git config user.name "WinterdienstPro Cloud"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dwd/abrufpause.json
+            if ! git diff --cached --quiet; then
+              git commit -m "DWD Abrufpause sichern"
+              git push origin main
+            fi
+          fi
