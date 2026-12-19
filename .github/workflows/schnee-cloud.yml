@@ -1,6 +1,8 @@
 name: Winterdienst Pro Schnee Cloudbetrieb
 
 on:
+  schedule:
+    - cron: '47 * * * *'
   workflow_dispatch:
     inputs:
       abrufmodus:
@@ -57,7 +59,7 @@ jobs:
 
       - name: Schneemessungen aktualisieren
         env:
-          ABRUFMODUS: ${{ inputs.abrufmodus }}
+          ABRUFMODUS: ${{ inputs.abrufmodus || 'alle' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -114,3 +116,27 @@ jobs:
           path: cloud-test/zusatzdaten/schnee.json.gz
           retention-days: 1
           if-no-files-found: error
+
+      - name: Schneepaket veroeffentlichen
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s cloud-test/zusatzdaten/schnee.json.gz
+
+          mkdir -p zusatzdaten
+
+          cp cloud-test/zusatzdaten/schnee.json.gz zusatzdaten/schnee.json.gz
+
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add zusatzdaten/schnee.json.gz
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Schneemessungen Alpenraum aktualisiert"
+            git push origin main
+          fi
+
+          echo "SCHNEEPAKET ONLINE BEREITGESTELLT"
