@@ -46,11 +46,26 @@ jobs:
             cp dwd/fortschritt.json cloud-test/dwd/
           fi
 
+      - name: DWD Leerdateien wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: daten/messdaten/leerdateien
+          key: dwd-leerdateien-v1-${{ github.run_id }}
+          restore-keys: |
+            dwd-leerdateien-v1-
+
       - name: Begrenzten DWD Test ausfuehren
         run: |
           python -m backend.system.cloud_daten_update \
             --ziel cloud-test/dwd \
             --limit 300
+
+      - name: DWD Leerdateien sichern
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: daten/messdaten/leerdateien
+          key: dwd-leerdateien-v1-${{ github.run_id }}
 
       - name: Abrufpause dauerhaft sichern
         if: always()

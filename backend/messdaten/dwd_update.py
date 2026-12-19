@@ -231,7 +231,8 @@ def aktualisieren(limit=0):
                 download += groesse
 
                 schluessel = bereich + "/" + sid
-                geprueft[schluessel] = jetzt()
+                if status in ERFOLG:
+                    geprueft[schluessel] = jetzt()
 
                 if (
                     status in ERFOLG
