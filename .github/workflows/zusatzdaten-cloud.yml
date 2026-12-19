@@ -1,6 +1,8 @@
 name: Winterdienst Pro Zusatzdaten Cloudbetrieb
 
 on:
+  schedule:
+    - cron: '2,22,32,52 * * * *'
   workflow_dispatch:
     inputs:
       modul:
@@ -55,14 +57,14 @@ jobs:
 
       - name: Wetterdaten erfassen
         env:
-          WETTERMODUL: ${{ inputs.modul }}
+          WETTERMODUL: ${{ inputs.modul || 'radar' }}
         run: |
           python -m backend.system.cloud_zusatzdaten_update --module "$WETTERMODUL"
 
       - name: Datenpaket sichern
         uses: actions/upload-artifact@v4
         with:
-          name: zusatzdaten-${{ inputs.modul }}
+          name: zusatzdaten-${{ inputs.modul || 'radar' }}
           path: cloud-test/zusatzdaten/*.json.gz
           retention-days: 1
           if-no-files-found: error
@@ -90,7 +92,7 @@ jobs:
           fi
 
       - name: Radar online bereitstellen
-        if: success() && inputs.modul == 'radar'
+        if: success() && (github.event_name == 'schedule' || inputs.modul == 'radar')
         shell: bash
         run: |
           set -euo pipefail
