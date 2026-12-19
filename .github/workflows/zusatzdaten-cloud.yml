@@ -88,3 +88,18 @@ jobs:
             git commit -m "Gemeinsame Wetterdienst-Abrufpausen sichern"
             git push origin main
           fi
+
+      - name: Radar online bereitstellen
+        if: success() && inputs.modul == 'radar'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zusatzdaten
+          cp cloud-test/zusatzdaten/radar.json.gz zusatzdaten/
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zusatzdaten/radar.json.gz
+          if ! git diff --cached --quiet; then
+            git commit -m "Radar Wetterdaten aktualisiert"
+            git push origin main
+          fi

@@ -1,7 +1,9 @@
-name: Winterdienst Pro Sichtweiten Cloudtest
+name: Winterdienst Pro Sichtweiten Cloudbetrieb
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
 
 permissions:
   contents: write
@@ -18,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
 
       - uses: actions/setup-python@v5
@@ -54,14 +57,17 @@ jobs:
             --ziel cloud-test/zusatzdaten \
             --module sichtweite
 
-      - name: Testergebnis sichern
-        uses: actions/upload-artifact@v4
-        with:
-          name: sichtweiten-cloudtest
-          path: cloud-test/zusatzdaten/sichtweite.json.gz
-          retention-days: 1
-          if-no-files-found: error
-
+      - name: Sichtweitenpaket bereitstellen
+        run: |
+          mkdir -p zusatzdaten
+          cp cloud-test/zusatzdaten/sichtweite.json.gz zusatzdaten/sichtweite.json.gz
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zusatzdaten/sichtweite.json.gz
+          if ! git diff --cached --quiet; then
+            git commit -m "Sichtweiten aktualisiert"
+            git push origin main
+          fi
 
       - name: Abrufpause dauerhaft sichern
         if: always()

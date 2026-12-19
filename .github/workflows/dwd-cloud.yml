@@ -21,6 +21,7 @@ jobs:
       - name: Oeffentliche DWD Module laden
         uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
 
       - name: Python vorbereiten
