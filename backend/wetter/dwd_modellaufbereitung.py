@@ -532,7 +532,7 @@ def hauptprogramm():
     selbsttest()
 
     quelle.DATEILIMIT = 64 * 1024 * 1024
-    quelle.GESAMTLIMIT = 256 * 1024 * 1024
+    quelle.GESAMTLIMIT = 1536 * 1024 * 1024
 
     erfolgreich = []
 

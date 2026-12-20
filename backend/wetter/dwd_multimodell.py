@@ -107,7 +107,7 @@ def modelllauf_finden(abruf, modell):
                 )
         ]
 
-        if len(stunden) >= 6:
+        if len(stunden) >= 24:
             return lauf, zeit, stunden
 
     raise ValueError(
@@ -119,7 +119,7 @@ def modelllauf_finden(abruf, modell):
 def produzieren(modell, client):
 
     quelle.DATEILIMIT = 64 * 1024 * 1024
-    quelle.GESAMTLIMIT = 768 * 1024 * 1024
+    quelle.GESAMTLIMIT = 3072 * 1024 * 1024
 
     abruf = Produktionsabruf(client)
 
@@ -132,7 +132,7 @@ def produzieren(modell, client):
     print("\n===== MODELL:", name, "=====")
     print("Modelllauf:", lauf)
     print("Gemeinsame Prognosestufen:", len(stufen))
-    print("Teststunden:", [h for h, _ in stufen[:6]])
+    print("Prognosestunden:", [h for h, _ in stufen[:48]])
 
     zielbasis = ZIEL / name
     zielbasis.mkdir(parents=True, exist_ok=True)
@@ -230,7 +230,7 @@ def produzieren(modell, client):
             "stunden": []
         }
 
-        for stunde, stufe in stufen[:6]:
+        for stunde, stufe in stufen[:48]:
 
             zeit = laufzeit + timedelta(hours=stunde)
 
