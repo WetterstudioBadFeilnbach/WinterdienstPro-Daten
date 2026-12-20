@@ -1,0 +1,184 @@
+name: Winterdienst Pro Modell Cloudbetrieb
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienstpro-modellcloud
+  cancel-in-progress: false
+
+jobs:
+  modellproduktion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Modellbibliotheken installieren
+        run: |
+          python -m pip install numpy==2.4.6 httpx==0.29.0 eccodes==2.50.1
+
+      - name: Python-Module pruefen
+        run: |
+          python -m compileall -q backend/wetter
+          python -c "import numpy, httpx, eccodes; print(eccodes.codes_get_api_version())"
+
+      - name: ICON-D2 produzieren
+        run: |
+          python -u -m backend.wetter.dwd_modellproduktion
+
+      - name: ICON-EU und ICON Global produzieren
+        run: |
+          python -u -m backend.wetter.dwd_multimodell
+
+      - name: Wetterfelder aufbereiten
+        run: |
+          python -u -m backend.wetter.dwd_modellaufbereitung
+
+      - name: Raeumlichen Modellspeicher erstellen
+        run: |
+          python -u -m backend.wetter.dwd_modellspeicher
+
+      - name: Cloudarchive exportieren
+        run: |
+          python -u -m backend.wetter.dwd_modellcloud_export
+
+      - name: Cloudarchive verifizieren
+        run: |
+          python - <<'PY'
+          import json
+          import hashlib
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          basis = Path("daten/modellcloud")
+          aktuell = json.loads(
+              (basis / "aktuell.json").read_text()
+          )
+          ordner = basis / aktuell["ordner"]
+          manifest = json.loads(
+              (ordner / "manifest.json").read_text()
+          )
+
+          erwartet = {
+              "icon_d2",
+              "icon_eu",
+              "icon_global"
+          }
+
+          assert set(manifest["modelle"]) == erwartet
+          assert manifest["testpaket"] is True
+
+          for modell, info in manifest["modelle"].items():
+
+              pfad = ordner / info["datei"]
+
+              assert pfad.is_file()
+              assert pfad.stat().st_size == info["bytes"]
+
+              h = hashlib.sha256()
+
+              with pfad.open("rb") as datei:
+                  for block in iter(
+                      lambda: datei.read(1048576), b""
+                  ):
+                      h.update(block)
+
+              assert h.hexdigest() == info["sha256"]
+
+              ende = datetime.fromisoformat(
+                  info["prognoseende_utc"]
+              )
+
+              if ende.tzinfo is None:
+                  ende = ende.replace(
+                      tzinfo=timezone.utc
+                  )
+
+              assert ende > datetime.now(timezone.utc)
+
+              print(modell, "Cloudarchiv OK")
+
+          print("ALLE CLOUDARCHIVE OK")
+          PY
+
+      - name: Modellrelease veroeffentlichen
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ORDNER=$(python -c 'import json; from pathlib import Path; p=Path("daten/modellcloud"); print(p/json.loads((p/"aktuell.json").read_text())["ordner"])')
+
+          TAG="modellcloud-auto-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --draft \
+            --title "Winterdienst Pro ICON Cloudmodell" \
+            --notes "Automatisch erzeugtes DWD ICON Testpaket. Keine operative Einsatzfreigabe."
+
+          gh release upload "$TAG" \
+            "$ORDNER/manifest.json" \
+            "$ORDNER/"*.zip \
+            --repo "$GITHUB_REPOSITORY"
+
+          gh release view "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json assets > /tmp/modellassets.json
+
+          python - "$ORDNER" <<'PY'
+          import sys
+          import json
+          from pathlib import Path
+
+          ordner = Path(sys.argv[1])
+
+          lokal = {
+              p.name: p.stat().st_size
+              for p in ordner.iterdir()
+              if p.is_file()
+          }
+
+          assets = json.loads(
+              Path("/tmp/modellassets.json").read_text()
+          )["assets"]
+
+          cloud = {
+              a["name"]: a["size"]
+              for a in assets
+          }
+
+          assert len(lokal) == 4
+          assert lokal == cloud
+
+          print("Release vollstaendig")
+          PY
+
+          gh release edit "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft=false \
+            --prerelease \
+            --latest=false
+
+          echo "Modellrelease: $TAG"
+
+      - name: Abschluss
+        run: |
+          echo "MODELLCLOUD PRODUKTION ABGESCHLOSSEN"
+          echo "Keine Aenderung an bestehenden Messdaten"
+          echo "Keine Open-Meteo-Abfragen"
