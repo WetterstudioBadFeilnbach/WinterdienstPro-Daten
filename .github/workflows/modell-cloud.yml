@@ -2,6 +2,8 @@ name: Winterdienst Pro Modell Cloudbetrieb
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "43 */3 * * *"
 
 permissions:
   contents: write
@@ -21,10 +23,10 @@ jobs:
 
     steps:
       - name: Repository laden
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Python einrichten
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -176,6 +178,64 @@ jobs:
             --latest=false
 
           echo "Modellrelease: $TAG"
+
+
+      - name: Alte automatische Modellreleases bereinigen
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh release list \
+            --repo "$GITHUB_REPOSITORY" \
+            --limit 100 \
+            --json tagName,isDraft,createdAt \
+            > /tmp/modellreleases.json
+
+          python - <<'PY' > /tmp/modellreleases-loeschen.txt
+          import json
+          import re
+          from pathlib import Path
+
+          releases = json.loads(
+              Path("/tmp/modellreleases.json").read_text()
+          )
+
+          modelle = [
+              r for r in releases
+              if not r["isDraft"]
+              and re.fullmatch(
+                  r"modellcloud-auto-[0-9]+-[0-9]+",
+                  r["tagName"]
+              )
+          ]
+
+          modelle.sort(
+              key=lambda r: r["createdAt"],
+              reverse=True
+          )
+
+          for release in modelle[2:]:
+              print(release["tagName"])
+          PY
+
+          while IFS= read -r TAG; do
+            [ -n "$TAG" ] || continue
+
+            if [[ ! "$TAG" =~ ^modellcloud-auto-[0-9]+-[0-9]+$ ]]; then
+              echo "Ungueltiger Release-Name"
+              exit 1
+            fi
+
+            echo "Entferne alten Modellrelease: $TAG"
+
+            gh release delete "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --cleanup-tag \
+              --yes
+
+          done < /tmp/modellreleases-loeschen.txt
+
+          echo "Die zwei neuesten automatischen Modellreleases bleiben erhalten."
 
       - name: Abschluss
         run: |
