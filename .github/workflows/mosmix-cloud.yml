@@ -1,0 +1,89 @@
+name: Winterdienst Pro MOSMIX Cloudbetrieb
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "35 4,10,16,22 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winterdienstpro-mosmix
+  cancel-in-progress: false
+
+jobs:
+  mosmix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Python einrichten
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Abhaengigkeiten installieren
+        run: pip install httpx
+
+      - name: MOSMIX Daten aufbereiten
+        run: |
+          python backend/wetter/dwd_mosmix_sichtweite.py
+
+      - name: Prognosedaten pruefen
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = Path("daten/modellcloud_import/mosmix_sichtweite.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+
+          assert d["parameter"] == "VV"
+          assert d["einheit"] == "m"
+          assert d["gemessen"] is False
+          assert d["einsatzfreigabe"] is False
+          assert len(d["stationen"]) >= 50
+          assert len(d["zeiten_utc"]) >= 24
+
+          for s in d["stationen"]:
+              assert len(s["werte"]) == len(d["zeiten_utc"])
+
+          print("Stationen:", len(d["stationen"]))
+          print("Prognosezeiten:", len(d["zeiten_utc"]))
+          print("Modelllauf:", d["modelllauf_utc"])
+          print("Datenpruefung erfolgreich")
+          PY
+
+      - name: Prognosedaten veroeffentlichen
+        run: |
+          set -e
+          mkdir -p mosmix
+          cp daten/modellcloud_import/mosmix_sichtweite.json mosmix/sichtweite.json
+
+          git config user.name "WinterdienstPro Cloud"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add mosmix/sichtweite.json
+
+          if git diff --cached --quiet; then
+            echo "Keine neuen Daten"
+            exit 0
+          fi
+
+          git commit -m "MOSMIX Sichtweiten aktualisiert"
+
+          for versuch in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 10
+          done
+
+          exit 1
